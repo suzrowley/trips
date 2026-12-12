@@ -109,7 +109,9 @@ try{ D = JSON.parse(localStorage.getItem(DATA_KEY)); }catch(e){}
 async function decodeKey(raw){
   raw = raw.trim();
   if(raw.startsWith('{')) return JSON.parse(raw);
-  if(!raw.startsWith('TRIP1.')) throw new Error('That doesn’t look like a trip key.');
+  const at = raw.indexOf('TRIP1.');
+  if(at < 0) throw new Error('That doesn’t look like a trip key.');
+  raw = raw.slice(at).split(/\s/)[0];
   let b64 = raw.slice(6).replace(/\s+/g,'').replace(/-/g,'+').replace(/_/g,'/');
   while(b64.length % 4) b64 += '=';
   const bytes = Uint8Array.from(atob(b64), c=>c.charCodeAt(0));
