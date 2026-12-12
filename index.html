@@ -23,7 +23,7 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--bfont),system-ui,sans-serif;font-size:16px;-webkit-text-size-adjust:100%}
-:root{--topgap:0px}@media (display-mode: browser){:root{--topgap:26px}}
+:root{--topgap:0px;--link:#AEB9F0;--btn:var(--navy)}@media (display-mode: browser){:root{--topgap:26px}}
 body{min-height:100vh;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 h1,h2,h3,.display{font-family:var(--hfont),system-ui,sans-serif;margin:0;font-weight:var(--hw);color:var(--hc);font-style:var(--hstyle)}
 .hero .display,.hero h2{color:#fff}
@@ -234,6 +234,25 @@ body:not(.band) .mailbtn{color:var(--ink)}
 .thero .journey{margin-top:22px}
 .hide{display:none!important}
 .foot{font-size:12px;color:var(--muted);text-align:center;padding:8px 0}
+
+/* ---- Dark mode (follows the phone) ---- */
+body.dark textarea,body.dark input[type=text],body.dark input[type=url],body.dark select{background:var(--card);color:var(--ink)}
+body.dark nav.tabs{background:var(--card);border-top-color:var(--line)}
+body.dark a{color:var(--link)}
+body.dark .clock{background:var(--band)}
+body.dark .hero.blue .chips span{background:rgba(255,255,255,.12)}
+body.dark.carnet{background:var(--bg) radial-gradient(rgba(255,255,255,.04) 1px,transparent 1.2px) 0 0/14px 14px}
+body.dark.carnet .card,body.dark.carnet .day,body.dark.carnet .stat,body.dark.carnet .tile{box-shadow:0 1px 0 rgba(255,255,255,.03),0 6px 18px rgba(0,0,0,.35)}
+body.dark.carnet .dnum{background:var(--card);box-shadow:0 0 0 3px var(--card)}
+body.dark.carnet .tl.t-flight .when,body.dark.carnet .tl.t-train .when{border-right-color:rgba(255,255,255,.2)}
+body.dark .sx{background:rgba(255,255,255,.12)}
+body.dark .k-money{--kl:#1E3A2B;--kd:#A9DCBC}
+body.dark .k-alert{--kl:#45201D;--kd:#F4B1AB}
+body.dark .card.plan > h2:first-child{background:linear-gradient(90deg,var(--band) 0%,var(--navy) 60%,var(--navy-l) 100%)}
+body.dark{color-scheme:dark}
+body.dark .check input,body.dark .rem input{accent-color:#E9C77E}
+body.dark:not(.band) .modes button[aria-pressed=true]{background:var(--btn)}
+body.dark .btn{background:var(--btn)}
 </style>
 </head>
 <body>
@@ -260,9 +279,25 @@ async function decodeKey(raw){
 }
 const CATS = ['Food','Cafés and bakeries','Shopping','Galleries and museums','See and do','Walks','Getting around'];
 let TRIP, PLANS, PREP, PACK, PHRASES, SURPRISES, REMINDERS;
+const DARK={bg:'#0E1226',card:'#1A2140',daybg:'#1A2140',ink:'#ECEEF8',ink2:'#C9CEE6',muted:'#A3A9C6',line:'#2C3560',chip:'#262E55',hc:'#F1E3BE',
+  'navy-d':'#C9D0F5','navy-l':'#283266',navy:'#3B4A8E','rust-l':'#3A2F1A','rust-d':'#E9C77E','k-other-l':'#3A2328','k-other-d':'#F2B8B2',
+  'tf-bg':'#283266','tf-fg':'#C9D0F5','tt-bg':'#3A2328','tt-fg':'#F2B8B2','tb-bg':'#3A2F1A','tb-fg':'#E9C77E','ta-bg':'#3A2F1A','ta-fg':'#E9C77E',btn:'#3B4A8E'};
+const DARKQ=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
+let LIGHTVARS={};
+function applyMode(){
+  const dk=!!(DARKQ&&DARKQ.matches), r=document.documentElement.style;
+  if(document.body) document.body.classList.toggle('dark',dk);
+  Object.keys(DARK).forEach(k=>r.removeProperty('--'+k));
+  Object.entries(LIGHTVARS).forEach(([k,v])=>r.setProperty('--'+k,v));
+  if(dk){ const band=getComputedStyle(document.documentElement).getPropertyValue('--band').trim();
+    Object.entries(Object.assign({},DARK,(typeof D!=='undefined'&&D&&D.theme&&D.theme.dark)||{})).forEach(([k,v])=>r.setProperty('--'+k,v));
+    if(band) r.setProperty('--band',band); }
+  const m=document.querySelector('meta[name=theme-color]'); if(m) m.content=dk?'#0E1226':'#18202B';
+}
+if(DARKQ){ DARKQ.addEventListener?DARKQ.addEventListener('change',applyMode):DARKQ.addListener(applyMode); }
 function applyTheme(t){
-  const r=document.documentElement.style;
-  Object.entries(t.vars||{}).forEach(([k,v])=>r.setProperty('--'+k,v));
+  LIGHTVARS=Object.assign({},(typeof D!=='undefined'&&D&&D.palette)||{},t.vars||{});
+  applyMode();
   document.body.classList.toggle('band', t.layout!=='classic'); document.body.classList.toggle('carnet', t.layout==='carnet');
   if(t.fontUrl && !document.querySelector('link[data-tf="'+t.fontUrl+'"]')){ const l=document.createElement('link'); l.rel='stylesheet'; l.href=t.fontUrl; l.dataset.tf=t.fontUrl; document.head.appendChild(l); }
 }
@@ -768,7 +803,7 @@ function renderLoad(msg){
 }
 function start(){
   if(D){ bindData(); KEY='trips-state-'+D.id; S=load(); ALL_DAYS=makeDays(); loadWeather(); }
-  render();
+  applyMode(); render();
 }
 async function useKey(raw){
   try{ const d = await decodeKey(raw); if(!d || !d.id || !d.plans) throw new Error('bad'); D=d; localStorage.setItem(DATA_KEY, JSON.stringify(D)); start(); scrollTo(0,0); }
