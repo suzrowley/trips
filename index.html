@@ -162,7 +162,7 @@ body.carnet .tl.t-booked{border:0;margin:6px 0;padding:12px;border-radius:12px;b
 .hero{overflow:hidden}
 .tw{position:absolute;z-index:0;width:15px;height:15px;pointer-events:none;background:var(--spark,#F3DFA6);clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);filter:drop-shadow(0 0 4px rgba(243,223,166,.9));opacity:0;animation:twk 1.8s ease-in-out forwards}
 @keyframes twk{0%{opacity:0;transform:scale(.2) rotate(0)}35%{opacity:1;transform:scale(1) rotate(30deg)}100%{opacity:0;transform:scale(.3) rotate(80deg)}}
-.hero > *:not(.tw){position:relative;z-index:1}
+.hero > *:not(.tw):not(.tmark){position:relative;z-index:1}
 .hero > .tw{position:absolute}
 @keyframes shim{from{background-position:100% 0}to{background-position:-200% 0}}
 .journey .st.here .o{animation:herepulse 2.2s ease-in-out infinite}
@@ -253,6 +253,8 @@ body.dark{color-scheme:dark}
 body.dark .check input,body.dark .rem input{accent-color:#E9C77E}
 body.dark:not(.band) .modes button[aria-pressed=true]{background:var(--btn)}
 body.dark .btn{background:var(--btn)}
+.spendlink{text-decoration:none}
+.hero > .tmark{position:absolute;right:26px;top:2px;width:50px;height:76px;opacity:.32;pointer-events:none;z-index:0}.tmark svg{width:100%;height:100%;display:block}
 </style>
 </head>
 <body>
@@ -415,6 +417,11 @@ function checkRow(id, text, sub, done, kind, extra){
   return `<label class="check ${done?'done':''}"><input type="checkbox" data-${kind}="${esc(id)}" ${done?'checked':''}><span class="txt"><span class="t">${esc(text)}</span>${sub?`<span class="small">${esc(sub)}</span>`:''}</span>${extra||''}</label>`;
 }
 
+function markHtml(){ return (D&&D.theme&&D.theme.mark)?`<span class="tmark" aria-hidden="true">${D.theme.mark}</span>`:''; }
+function spendTile(note){
+  if(!D.spend||!D.spend.url) return '';
+  return `<a class="card phlink spendlink" href="${esc(D.spend.url)}" target="_blank" rel="noopener"><span class="row-h" style="width:100%"><h2>${esc(D.spend.label||'Spending')}</h2>${svg('chev',20)}</span><span class="small">${esc(note||D.spend.sub||'Log a spend and see it against your budget')}</span></a>`;
+}
 function vHome(){
   const today = ymd(D.homeTz);
   const left = daysBetween(today, TRIP.firstDay);
@@ -426,7 +433,7 @@ function vHome(){
   const sd = iso => esc(shortDate(iso).replace(',',''));
   const hmeta = `<span class="hm" aria-label="Fly out">${svg('plane',14)}</span>${sd(TRIP.firstDay)} <span class="dotsep">·</span> <span class="hm" aria-label="Home">${svg('home',13)}</span>${sd(TRIP.lastDay)}`;
   return header(niceDate(today), hmeta) + `
-  <div class="hero thero">
+  <div class="hero thero">${markHtml()}
     <span class="display th-date">${left>1?left+' days':left===1?'Tomorrow':'Today'}</span>
     <span class="th-title">${esc((t=>t.charAt(0).toUpperCase()+t.slice(1))(String(left>0?D.countdownText:D.departText||'')))}</span>
     ${journeyHtml()}
@@ -449,6 +456,7 @@ function vHome(){
     <button class="btn" data-ics>Add ${REMINDERS.filter((r,i)=>!S.remOff[i]).length} to my calendar</button>
   </div>
   ${(D.phrasebook||PHRASES.length)?`<button class="card phlink" data-go="phrases"><span class="row-h" style="width:100%"><h2>Phrase book</h2>${svg('chev',20)}</span><span class="small">${(D.phrasebook||[]).reduce((n,g)=>n+g.items.length,0)||PHRASES.length} phrases with audio, to practise before you go</span></button>`:''}
+  ${spendTile()}
   ${D.away?`<div class="note">${svg('bell',22)}<div><b>${esc(D.away.title)}</b><br>${esc(D.away.text)}</div></div>`:''}`;
 }
 
@@ -542,7 +550,7 @@ function vToday(){
   const subline = tparts[1] ? tparts[1].charAt(0).toUpperCase()+tparts[1].slice(1) : (items.length ? '' : 'Nothing scheduled');
   const quiet = !items.length;
   return header(niceDate(d), meta, `Day ${n} of ${ALL_DAYS.length}`) + `
-  <div class="hero blue thero">
+  <div class="hero blue thero">${markHtml()}
     <span class="display th-date">${esc(headline)}</span>
     ${subline?`<span class="th-title">${esc(subline)}</span>`:''}
     ${journeyHtml()}
@@ -556,6 +564,7 @@ function vToday(){
     <div class="tile"><span class="k">Wear today</span><span class="v">${esc(cold)}</span></div>
     <div class="tile rust phr"><button class="phgo" data-go="phrases" aria-label="Open the phrase book"><span class="k">Phrase of the day</span>${svg('chev',18)}</button><span class="v" lang="fr">${esc(ph[0])}</span><span class="small">${esc(ph[1])}</span>${'speechSynthesis' in window?`<button class="say" data-say="${esc(ph[0])}">${svg('speak',18)}Hear it</button>`:''}</div>
   </div>
+  ${spendTile('Add today\u2019s spends')}
   <div class="card"><h3>Notes for today</h3><textarea data-note="${d}" placeholder="What you did, what you loved, where you ate">${esc(S.notes[d]||'')}</textarea></div>`;
 }
 
@@ -641,7 +650,7 @@ function vWallet(){
   const field = ([k,label,def]) => `<label class="f">${esc(label)}<input type="text" data-wallet="${esc(k)}" value="${esc(w[k] ?? def ?? '')}" autocomplete="off"></label>`;
   const link = ([l,u,st]) => `<a class="btn ${st==='big'?'':'sm'} ${st==='ghost'?'ghost':st==='rust'?'rust':''}" href="${esc(u)}" ${u.startsWith('tel:')?'':'target="_blank" rel="noopener"'}>${esc(l)}</a>`;
   const kinds=['city','move','other','money'];
-  return header('Wallet') + (D.wallet||[]).map((c,ci)=>`<div class="card wcard k-${esc(c.kind||kinds[ci%kinds.length])}"><div class="dband"><span class="dnum wicon">${svg(c.icon||'wallet',24)}</span><h2 class="dtitle">${esc(c.title)}</h2></div><div class="wbody">
+  return header('Wallet') + spendTile() + (D.wallet||[]).map((c,ci)=>`<div class="card wcard k-${esc(c.kind||kinds[ci%kinds.length])}"><div class="dband"><span class="dnum wicon">${svg(c.icon||'wallet',24)}</span><h2 class="dtitle">${esc(c.title)}</h2></div><div class="wbody">
     ${(c.rows||[]).map(r=>`<div class="tl"><span class="when">${esc(r[0])}</span><div class="what"><b>${esc(r[1])}</b>${r[2]?`<span class="small">${esc(r[2])}</span>`:''}</div></div>`).join('')}
     ${(c.fields||[]).map(field).join('')}
     ${c.mapField && (w[c.mapField]) ? `<a class="btn sm" href="${mapUrl(w[c.mapField])}" target="_blank" rel="noopener">${svg('go',16)}Take me there</a>`:''}
